@@ -1,35 +1,31 @@
-import React, { useContext , useState ,useEffect } from 'react'
-import { ShopContext } from '../context/ShopContext'
-import Title from './Title'
+import { useRef } from 'react'
+import { useShop } from '../context/shop'
+import Icon from './Icon'
 import ProductItem from './ProductItem'
 
 const BestSeller = () => {
-    const {products} = useContext(ShopContext)
-    const [bestSeller, setBestSeller] = useState([])
+  const { products } = useShop()
+  const rail = useRef(null)
+  const best = products.filter((product) => product.bestseller).slice(0, 10)
+  if (best.length === 0) return null
 
-    useEffect(() => {
-     const bestProduct = products.filter((item)=>(item.bestseller))
-     setBestSeller(bestProduct.slice(0,5))
-    }, [products])
-    
+  const move = (direction) => rail.current.scrollBy({ left: direction * rail.current.clientWidth * 0.7, behavior: 'smooth' })
+
   return (
-    <div className='my-10'>
-      <div className='text-center text-3xl py-8'>
-         <Title text1={'BEST'} text2={'SELLERS'}/>
-         <p className='w-3/4 m-auto text-xs sm:text-sm md:text-base text-gray-600'>
-            Our most-loved pieces, picked again and again by our customers.
-         </p>
+    <section className='wrap section'>
+      <div className='mb-9 flex items-center justify-between gap-4'>
+        <h2 className='h-section'>Best sellers</h2>
+        {best.length > 3 && (
+          <div className='flex gap-2'>
+            <button type='button' className='icon-btn border border-line hover:border-ink' onClick={() => move(-1)} aria-label='Previous best sellers'><Icon name='back' size={18} /></button>
+            <button type='button' className='icon-btn border border-line hover:border-ink' onClick={() => move(1)} aria-label='More best sellers'><Icon name='arrow' size={18} /></button>
+          </div>
+        )}
       </div>
-
-      <div className='grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 gap-y-6'>
-
-        {
-          bestSeller.map((item ,index)=>(
-            <ProductItem key={index} id={item._id} image={item.image} name={item.name} price={item.price} />
-          ))
-        }
+      <div ref={rail} className='rail' tabIndex={0} role='group' aria-label='Best sellers'>
+        {best.map((product) => <ProductItem key={product._id} product={product} />)}
       </div>
-    </div>
+    </section>
   )
 }
 

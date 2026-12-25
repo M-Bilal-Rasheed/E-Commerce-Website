@@ -1,102 +1,101 @@
-import React, { useContext, useState, useEffect } from 'react'
-import { useParams } from 'react-router-dom'
-import { ShopContext } from '../context/ShopContext';
-import { assets, products } from '../assets/assets';
-import RelatedProducts from '../components/RelatedProducts';
-import NotFound from './NotFound';
+import { useState } from 'react'
+import { Link, useParams } from 'react-router-dom'
+import { useShop } from '../context/shop'
+import { money } from '../lib/money'
+import Icon from '../components/Icon'
+import RelatedProducts from '../components/RelatedProducts'
+import NotFound from './NotFound'
 
-const Product = () => {
+const Fold = ({ title, open, children }) => (
+  <details className='fold' open={open}>
+    <summary>{title}<Icon name='plus' size={18} /></summary>
+    <div className='pb-5 text-muted'>{children}</div>
+  </details>
+)
 
-  const { productId } = useParams();
-  const { products , currency  , addToCart} = useContext(ShopContext)
-  const [productData, setProductData] = useState(false)
-  const [image, setImage] = useState('')
-const [size, setSize] = useState('')
+const Details = ({ product }) => {
+  const { addToCart } = useShop()
+  const [shown, setShown] = useState(0)
+  const [size, setSize] = useState('')
+  const [missing, setMissing] = useState(false)
 
-  const fetchProductData = async () => {
-    products.map((item) => {
-      if (item._id === productId) {
-        setProductData(item)
-        setImage(item.image[0])
-        return null
-      }
-    })
+  const add = () => {
+    setMissing(!size)
+    if (size) addToCart(product._id, size)
   }
 
+  return (
+    <>
+      <div className='wrap grid gap-8 pt-6 lg:grid-cols-[1.25fr_1fr] lg:gap-16 lg:pt-10'>
+        <div className={`flex flex-col-reverse gap-3 ${product.image.length > 1 ? 'md:grid md:grid-cols-[5.5rem_1fr]' : ''}`}>
+          {product.image.length > 1 && (
+            <div className='flex gap-3 md:flex-col'>
+              {product.image.map((src, i) => (
+                <button key={src} type='button' onClick={() => setShown(i)} aria-label={`Show photo ${i + 1}`} aria-pressed={shown === i} className={`w-20 bg-mist transition-opacity duration-300 md:w-full ${shown === i ? 'outline-1 outline-offset-2 outline-ink' : 'opacity-65 hover:opacity-100'}`}>
+                  <img src={src} alt='' className='aspect-[4/5] w-full object-cover' />
+                </button>
+              ))}
+            </div>
+          )}
+          <div className='aspect-[4/5] max-h-[52rem] w-full overflow-hidden bg-mist'>
+            <img key={shown} src={product.image[shown]} alt={product.name} className='fade h-full w-full object-cover' />
+          </div>
+        </div>
 
-  useEffect(() => {
-    fetchProductData()
-  }, [productId, products])
+        <div className='lg:sticky lg:top-28 lg:self-start'>
+          <nav aria-label='Breadcrumb' className='text-muted'>
+            <Link to={`/collection?category=${product.category}`} className='link-draw'>{product.category}</Link>
+          </nav>
+          <h1 className='mt-3 text-[clamp(1.9rem,3.2vw,2.9rem)]'>{product.name}</h1>
+          <p className='mt-4 text-2xl font-semibold'>{money(product.price)}</p>
 
+          <fieldset className='mt-9'>
+            <legend className='mb-3 font-semibold'>Size</legend>
+            <div className='flex flex-wrap gap-2'>
+              {product.sizes.map((item) => (
+                <button key={item} type='button' className='chip min-w-14 font-semibold' aria-pressed={size === item} onClick={() => { setSize(item); setMissing(false) }}>{item}</button>
+              ))}
+            </div>
+            <p role='alert' className='mt-2 min-h-6 text-berry'>{missing && 'Choose a size first.'}</p>
+          </fieldset>
 
-  return productData? (
-    <div className='border-t-2 pt-1 transition-opacity ease-in duration-500 opacity-100'>
-{/* product data */}
-<div className='flex gap-12 sm:gap-12 flex-col sm:flex-row'>
+          <button type='button' onClick={add} className='btn btn-dark mt-3 w-full'>Add to cart</button>
 
-{/* product images  */}
-
-<div className='flex-1 flex flex-col-reversegap-3 sm:flex-row'>
-  <div className='flex sm:flex-col overflow-x-auto sm:overflow-y-scroll justify-between sm:justify-normal sm:w-[18.7%] w-full'>
- {
-  productData.image.map((item,index)=>(
-    <img onClick={()=>setImage(item)} src={item} key={index} className='w-[24%] sm:w-full sm:mb-3 fex-shrink-0 cursor-pointer' alt="" />
-  ))
- }
-  </div>
-  <div className='w-full sm:w-[80%]'>
-     <img className='w-full h-auto' src={image} alt="" />
-  </div>
-</div>
-{/*product info*/}
-<div className='flex-1'>
-<h1 className='font-medium text-2xl mt-2'>{productData.name}</h1>
-    <div className='flex items-center gap-1 mt-2'>
-     <img src={assets.star_icon} alt="" className="w-3 5" />
-     <img src={assets.star_icon} alt="" className="w-3 5" />
-     <img src={assets.star_icon} alt="" className="w-3 5" />
-     <img src={assets.star_icon} alt="" className="w-3 5" />
-     <img src={assets.star_dull_icon} alt="" className="w-3 5" />
-   <p className='pl-2'>{122}</p>
-    </div>
-    <p className='mt-5 text-3xl font-medium'>{currency}{productData.price}</p>
-     <p className='mt-5 text-gray-500 md:w-4/5'>{productData.description}</p>
-     <div className='flex flex-col gap-4 my-8'>
-      <p>Select Size</p>
-      <div className='flex gap-2'>
-        {productData.sizes.map((item,index)=>(
-        <button onClick={()=>setSize(item)} className={`border py-2 px-4 bg-gray-100 ${item===size ? 'border-orange-500' : '' }`} key={index}>{item}</button>
-        ))}
+          <div className='mt-9 border-t border-line'>
+            <Fold title='Description' open>{product.description}</Fold>
+            <Fold title='Delivery and payment'>Delivery costs a flat $10 per order. Pay cash when it arrives, or by card at checkout.</Fold>
+            <Fold title='Returns and exchanges'>Easy returns and exchanges within 7 days of delivery.</Fold>
+          </div>
+        </div>
       </div>
-     </div>
+      <RelatedProducts product={product} />
+    </>
+  )
+}
 
-    <button onClick={()=>addToCart(productData._id , size)} className='bg-black text-white px-8 py-3 text-sm active:bg-gray-700 '>ADD TO CART</button>
-   <hr className='mt-8 sm:w-4/5'/>
-   <div className='text-sm text-gray-500 mt-5 flex flex-col gap-1'>
-    <p>100% Original Product</p>
-    <p>Cash on delivery is available on this product</p>
-    <p>Easy return and exchange policy within 7 days.</p>
-   </div>
-</div>
-</div>
+const Product = () => {
+  const { productId } = useParams()
+  const { products, status, loadProducts } = useShop()
+  const product = products.find((item) => item._id === productId)
 
-{/* Description and review section */}
-<div className='mt-20'>
-  <div className='flex '>
-    <b className='border px-5 py-3 text-sm'>Description</b>
-    <p className='border px-5 py-3 text-sm'>Reviews(122)</p>
-  </div>
-  <div className='flex flex-col gap-4 border px-6 text-sm py-6 text-gray-500'>
-  <p>{productData.description}</p>
-  <p>Category: {productData.category} · {productData.subCategory} · Sizes: {productData.sizes.join(', ')}</p>
-  </div>
-</div>
-{/* display related products */}
-<RelatedProducts category={productData.category} subCategory ={productData.subCategory}/>
-</div>
-  ) : products.length > 0 && !products.some((item) => item._id === productId)
-    ? <NotFound message="This product doesn't exist or is no longer available." />
-    : <div className='opacity-0'></div>
-} 
+  if (product) return <Details key={productId} product={product} />
+  if (status === 'loading') {
+    return (
+      <div className='wrap grid gap-8 pt-10 lg:grid-cols-[1.25fr_1fr] lg:gap-16' aria-label='Loading product'>
+        <div className='skeleton aspect-[4/5] max-h-[52rem]' />
+        <div><div className='skeleton h-12 w-3/4' /><div className='skeleton mt-5 h-7 w-24' /></div>
+      </div>
+    )
+  }
+  if (status === 'error') {
+    return (
+      <div className='wrap py-32 text-center'>
+        <p className='mb-5 text-lg'>This product could not be loaded. Check your connection and try again.</p>
+        <button type='button' className='btn btn-dark' onClick={loadProducts}>Try again</button>
+      </div>
+    )
+  }
+  return <NotFound title='This product is no longer available' message='It may have sold out or been removed from the shop.' />
+}
 
 export default Product

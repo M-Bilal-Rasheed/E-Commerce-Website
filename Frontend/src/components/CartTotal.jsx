@@ -1,31 +1,14 @@
-import React, { useContext } from 'react'
-import { ShopContext } from '../context/ShopContext'
-import Title from './Title'
+import { useShop } from '../context/shop'
+import { money } from '../lib/money'
 
 const CartTotal = () => {
-    const {currency , getCartAmount,delivery_fee} =useContext(ShopContext)
+  const { subtotal, total, delivery_fee } = useShop()
   return (
-    <div className='w-full '>
-        <div className='text-2xl'>
-<Title text1={'CART'} text2={'TOTALS'}/>
-        </div>
-      <div className='flex flex-col gap-2 mt-2 text-sm'>
-       <div className='flex justify-between'>
-           <p>Subtotal</p>
-           <p>{currency} {getCartAmount()}.00</p>
-       </div>
-       <hr />
-       <div className='flex justify-between'>
-         <p>Shipping Fee</p>
-         <p>{currency} {delivery_fee}.00</p>
-       </div>
-        <hr />
-       <div className='flex justify-between'>
-         <b>Total</b>
-         <p>{currency} {getCartAmount() === 0 ? 0: getCartAmount()+delivery_fee}.00</p>
-       </div>
-      </div>
-    </div>
+    <dl className='flex flex-col gap-3'>
+      <div className='flex justify-between'><dt>Subtotal</dt><dd>{money(subtotal)}</dd></div>
+      <div className='flex justify-between'><dt>Shipping</dt><dd>{money(subtotal > 0 ? delivery_fee : 0)}</dd></div>
+      <div className='flex justify-between border-t border-ink pt-4 text-xl font-semibold'><dt>Total</dt><dd>{money(total)}</dd></div>
+    </dl>
   )
 }
 

@@ -1,36 +1,19 @@
-import React, { useContext, useState, useEffect } from 'react'
-import { ShopContext } from '../context/ShopContext'
-import Title from './Title'
-import ProductItem from './ProductItem'
+import { Link } from 'react-router-dom'
+import { useShop } from '../context/shop'
+import { newestFirst } from '../lib/catalog'
+import ProductGrid from './ProductGrid'
+
 const LatestCollection = () => {
-
-    const { products } = useContext(ShopContext)
-
-    const [latestProducts, setLatestProducts] = useState([])
-
-    useEffect(() => {
-        setLatestProducts(products.slice(0, 10))
-    }, [products])
-
-    return (
-        <div className='my-10'>
-            <div className='text-center py-8 text-3xl'>
-                <Title text1={'LATEST'} text2={'COLLECTION'} />
-                <p className='w-3/4 m-auto text-xs sm:text-sm md:text-base text-gray-600'>
-                    Fresh styles just added to the store, from everyday basics to seasonal favourites.
-                </p>
-            </div>
-            {/* rendering products */}
-            <div className='grid grid-cols sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 gap-y-6'>
-                {
-                    latestProducts.map((item, index) => (
-                        <ProductItem key={index} id={item._id} image={item.image} name={item.name} price={item.price} />
-                    ))
-                }
-            </div>
-
-        </div>
-    )
+  const { products } = useShop()
+  return (
+    <section id='new' className='wrap section scroll-mt-16'>
+      <div className='mb-9 flex flex-wrap items-baseline justify-between gap-4'>
+        <h2 className='h-section'>New arrivals</h2>
+        <Link to='/collection' className='link font-semibold'>Shop all clothing</Link>
+      </div>
+      <ProductGrid products={newestFirst(products).slice(0, 8)} />
+    </section>
+  )
 }
 
 export default LatestCollection

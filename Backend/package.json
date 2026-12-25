@@ -6,7 +6,7 @@
   "type":"module",
   "scripts": {
     "start": "node server.js",
-    "test": "node --test utils/orderItems.test.js",
+    "test": "node --test utils/orderItems.test.js utils/verifyPayment.test.js",
     "server":"nodemon server.js"
   },
   "author": "",

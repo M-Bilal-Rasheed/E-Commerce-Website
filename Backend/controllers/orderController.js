@@ -2,6 +2,7 @@ import orderModel from "../models/orderModel.js"
 import userModel from "../models/userModel.js";
 import productModel from "../models/productModel.js";
 import { buildOrder, DELIVERY_CHARGE } from "../utils/orderItems.js";
+import { paymentOutcome } from "../utils/verifyPayment.js";
 import Stripe from 'stripe'
 
 //global variables
@@ -80,7 +81,7 @@ const placeOrderStripe = async (req, res) => {
                 product_data:{
                     name:item.name
                 },
-                unit_amount:item.price*100
+                unit_amount:Math.round(item.price*100)
             },
             quantity:item.quantity
         }))
@@ -96,12 +97,20 @@ const placeOrderStripe = async (req, res) => {
             quantity:1
         })
 
-        const session = await stripe.checkout.sessions.create({
-             success_url: `${origin}/verify?success=true&orderId=${newOrder._id}`,
-             cancel_url: `${origin}/verify?success=false&orderId=${newOrder._id}`,
-             line_items,
-             mode:'payment'
-        })
+        let session
+        try {
+            session = await stripe.checkout.sessions.create({
+                success_url: `${origin}/verify?success=true&orderId=${newOrder._id}`,
+                cancel_url: `${origin}/verify?success=false&orderId=${newOrder._id}`,
+                line_items,
+                mode: 'payment'
+            })
+        } catch (error) {
+            // no payment page was opened, so don't leave a dead order behind
+            await orderModel.findByIdAndDelete(newOrder._id)
+            throw error
+        }
+        await orderModel.findByIdAndUpdate(newOrder._id, { stripeSessionId: session.id })
         res.json({success:true , session_url:session.url})
 
     } catch (error) {
@@ -112,23 +121,31 @@ const placeOrderStripe = async (req, res) => {
 }
 
 //verify stripe 
-const verifyStripe = async (req,res)=>{
+const verifyStripe = async (req, res) => {
 
-    const {orderId , success , userId} = req.body
+    const { orderId, userId } = req.body
 
     try {
-        if(success === "true"){
-          await orderModel.findByIdAndUpdate(orderId ,{payment:true})
-          await userModel.findByIdAndUpdate(userId , {cartData:{}})
-           res.json({success:true})
-        }else{
-            await orderModel.findByIdAndDelete(orderId)
-            res.json({success:false})
+        const order = await orderModel.findById(orderId)
+        const session = order?.stripeSessionId ? await stripe.checkout.sessions.retrieve(order.stripeSessionId) : null
+        const outcome = paymentOutcome({ order, userId, paymentStatus: session?.payment_status })
+
+        if (outcome === 'not-found') {
+            return res.json({ success: false, message: 'Order not found' })
         }
-        
+        if (outcome === 'paid') {
+            await orderModel.findByIdAndUpdate(orderId, { payment: true })
+            await userModel.findByIdAndUpdate(userId, { cartData: {} })
+            return res.json({ success: true })
+        }
+        // close the payment page first, so a cancelled order can't be paid later
+        if (session?.status === 'open') await stripe.checkout.sessions.expire(session.id)
+        await orderModel.findByIdAndDelete(orderId)
+        res.json({ success: false, message: 'Payment was not completed' })
+
     } catch (error) {
-         console.log(error)
-        res.json({ success: false, message: error.message }) 
+        console.log(error)
+        res.json({ success: false, message: error.message })
     }
 
 }

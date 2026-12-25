@@ -1,39 +1,33 @@
-import React from 'react'
+import { Link } from 'react-router-dom'
 import { assets } from '../assets/assets'
+import { CATEGORIES } from '../lib/catalog'
 
-const Footer = () => {
-  return (
-    <div>
-      <div className='flex flex-col sm:grid grid-cols-[3fr_1fr_1fr] gap-14 my-10 mt-40 text-sm'>
-        <div>
-            <img src={assets.logo} className='mb-5 w-32' alt="" />
-            <p className='w-full md:w-2/3 text-gray-600'>
-                Forever brings you comfortable, well-made clothing for men, women and kids, delivered to your door with easy returns.
-            </p>
-        </div>
-        <div>
-         <p className='text-xl font-medium mb-5'>COMPANY</p>
-         <ul className='flex flex-col gap-1 text-gray-600'>
-            <li>Home</li>
-            <li>About</li>
-            <li>Delivery</li>
-            <li>Privacy</li>
-         </ul>
-        </div>
-<div>
-    <p className=' text-xl font-medium mb-5'>GET IN TOUCH</p>
-     <ul className='flex flex-col gap-1 text-gray-600'>
-        <li>+1-212-456-7890</li>
-        <li>contact@forever@gmail.com</li>
-     </ul>
-</div>
-</div>
-    <div>
-<hr />
-<p className='py-5 text-sm text-center'>Copyright 2040@ forever.com - All Rights Reserved</p>
+const Footer = () => (
+  <footer className='bg-ink text-white'>
+    <div className='wrap grid grid-cols-2 gap-x-6 gap-y-12 py-16 lg:grid-cols-[2fr_1fr_1fr_1.3fr]'>
+      <div className='max-lg:col-span-2'>
+        <img src={assets.logo} alt='Forever' className='w-36 brightness-0 invert' />
+        <p className='mt-5 max-w-[34ch] text-white/75'>Comfortable, well-made clothing for women, men and kids, delivered to your door with easy returns.</p>
+      </div>
+      <nav aria-label='Shop' className='flex flex-col items-start'>
+        <p className='mb-2 font-semibold'>Shop</p>
+        <Link to='/collection' className='link-draw my-1.5'>All clothing</Link>
+        {CATEGORIES.map((name) => <Link key={name} to={`/collection?category=${name}`} className='link-draw my-1.5'>{name}</Link>)}
+      </nav>
+      <nav aria-label='Company' className='flex flex-col items-start'>
+        <p className='mb-2 font-semibold'>Company</p>
+        <Link to='/about' className='link-draw my-1.5'>About</Link>
+        <Link to='/contact' className='link-draw my-1.5'>Contact</Link>
+        <Link to='/orders' className='link-draw my-1.5'>Your orders</Link>
+      </nav>
+      <div className='col-span-2 flex flex-col items-start lg:col-span-1'>
+        <p className='mb-2 font-semibold'>Talk to us</p>
+        <a href='tel:+14155550132' className='link-draw my-1.5'>(415) 555-0132</a>
+        <a href='mailto:admin@forever.com' className='link-draw my-1.5'>admin@forever.com</a>
+      </div>
     </div>
-    </div>
-  )
-}
+    <p className='wrap border-t border-white/20 py-6 text-sm text-white/70'>© {new Date().getFullYear()} Forever. All rights reserved. Lifestyle photographs from Pexels.</p>
+  </footer>
+)
 
 export default Footer

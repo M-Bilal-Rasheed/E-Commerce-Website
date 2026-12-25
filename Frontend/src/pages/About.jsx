@@ -1,46 +1,40 @@
-import React from 'react'
-import Title from '../components/Title'
-import { assets } from '../assets/assets'
+import { Link } from 'react-router-dom'
+import { photos } from '../assets/assets'
 import NewsLetterBox from '../components/NewsLetterBox'
+import Photo from '../components/Photo'
 
-const About = () => {
-  return (
-    <div>
-      <div className='text-2xl text-center pt-8 border-t'>
-<Title text1={'About'} text2={'US'}/>
-      </div>
+const reasons = [
+  ['Checked by hand', 'We look over the fabric, seams and fit of each item before it is listed in the shop.'],
+  ['Simple to buy', 'Clear prices, one flat delivery fee and cash on delivery if you prefer not to pay online.'],
+  ['Easy to return', 'If something is not right, exchange it or send it back within 7 days.'],
+]
 
-      <div className='my-10 flex flex-col md:flex-row gap-16'>
-         <img className='w-full md:max-w-[450px]' src={assets.about_img} alt="" />
-         <div className='flex flex-col justify-center gap-6 md:w-2/4 text-gray-600'>
-         <p>Forever started with a simple idea: good clothes should be easy to find, fairly priced and made to last. We bring together everyday essentials and seasonal styles for the whole family in one place.</p>
-         <p>Every product is chosen for its fabric, fit and finish. From cotton tops to winter jackets, we check each item so you can shop with confidence.</p>
-        <b className='text-gray-800'>Our Mission</b>
-        <p>Our mission is to make shopping simple: clear prices, quality you can trust and support that is there when you need it.</p>
-         </div>
-      </div>
-      
-      <div className='text-4xl py-4'>
-        <Title text1={'WHY'} text2={'CHOOSE US'}/>
-      </div>
-
-      <div className='flex flex-col md:flex-row text-sm mb-20'>
-        <div className='border px-10 md:px-16 sm:py-20 flex flex-col gap-5'>
-            <b>Quality Assurance:</b>
-            <p> adipisicing elit. Quia temporibus nobis quam, unde aspernatur odit veniam laudantium labore nihil rerum? Nam veritatis officia debitis, nisi praesentium fuga eum at dolorum.</p>
-        </div>
-        <div className='border px-10 md:px-16 sm:py-20 flex flex-col gap-5'>
-            <b>Convenience:</b>
-            <p> adipisicing elit. Quia temporibus nobis quam, unde aspernatur odit veniam laudantium labore nihil rerum? Nam veritatis officia debitis, nisi praesentium fuga eum at dolorum.</p>
-        </div>
-        <div className='border px-10 md:px-16 sm:py-20 flex flex-col gap-5'>
-            <b>Exceptional customer service:</b>
-            <p className='text-gray-600'> adipisicing elit. Quia temporibus nobis quam, unde aspernatur odit veniam laudantium labore nihil rerum? Nam veritatis officia debitis, nisi praesentium fuga eum at dolorum.</p>
-        </div>
-      </div>
-      <NewsLetterBox/>
+const About = () => (
+  <>
+    <div className='wrap pt-10 lg:pt-16'>
+      <h1 className='max-w-[17ch] text-[clamp(2.4rem,5.6vw,5rem)]'>Good clothes should be easy to find</h1>
+      <Photo src={photos.store} alt='Shopper looking through rails of clothing in a bright store' className='mt-10 aspect-[4/3] sm:aspect-[21/10]' imgClassName='object-[50%_60%]' />
     </div>
-  )
-}
+    <section className='wrap section grid gap-8 lg:grid-cols-2 lg:gap-20'>
+      <h2 className='h-section'>Fairly priced, made to last and all in one place</h2>
+      <div className='flex max-w-[62ch] flex-col gap-5 text-lg'>
+        <p>Forever brings together everyday essentials and seasonal styles for the whole family. Every product is chosen for its fabric, fit and finish, from cotton tops to winter jackets.</p>
+        <p>Our mission is to make shopping simple: clear prices, quality you can trust and support that is there when you need it.</p>
+        <Link to='/collection' className='link self-start font-semibold'>Shop the collection</Link>
+      </div>
+    </section>
+    <section className='bg-ink text-white'>
+      <div className='wrap section'>
+        <h2 className='h-section mb-12'>Why people shop with us</h2>
+        <dl className='grid gap-10 md:grid-cols-3 md:gap-14'>
+          {reasons.map(([title, text]) => (
+            <div key={title} className='border-t border-white/40 pt-5'><dt className='text-xl font-semibold'>{title}</dt><dd className='mt-2 text-white/80'>{text}</dd></div>
+          ))}
+        </dl>
+      </div>
+    </section>
+    <NewsLetterBox />
+  </>
+)
 
 export default About

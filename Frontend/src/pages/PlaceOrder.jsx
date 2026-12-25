@@ -1,167 +1,113 @@
-import React, { useContext, useState } from 'react'
-import Title from '../components/Title'
-import CartTotal from '../components/CartTotal'
-import { assets } from '../assets/assets'
-import { ShopContext } from '../context/ShopContext'
+import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import { toast } from 'react-toastify'
 import axios from 'axios'
+import { assets } from '../assets/assets'
+import { useShop } from '../context/shop'
+import CartTotal from '../components/CartTotal'
+import { money } from '../lib/money'
 
+const fields = [
+  { name: 'firstName', label: 'First name', autoComplete: 'given-name', half: true },
+  { name: 'lastName', label: 'Last name', autoComplete: 'family-name', half: true },
+  { name: 'email', label: 'Email', type: 'email', autoComplete: 'email' },
+  { name: 'phone', label: 'Phone', type: 'tel', autoComplete: 'tel' },
+  { name: 'street', label: 'Street address', autoComplete: 'street-address' },
+  { name: 'city', label: 'City', autoComplete: 'address-level2', half: true },
+  { name: 'state', label: 'State or province', autoComplete: 'address-level1', half: true },
+  { name: 'zipcode', label: 'Postal code', autoComplete: 'postal-code', half: true },
+  { name: 'country', label: 'Country', autoComplete: 'country-name', half: true },
+]
+
+const EMPTY = Object.fromEntries(fields.map(({ name }) => [name, '']))
 
 const Placeorder = () => {
-
+  const { navigate, backendUrl, token, lines, status, total, setCartItems } = useShop()
   const [method, setMethod] = useState('cod')
-
-  const { navigate , backendUrl , token , cartItems , setCartItems , getCartAmount , delivery_fee , products } = useContext(ShopContext)
-
-  const [formData, setFormData] = useState({
-    firstName: '',
-    lastName: '',
-    email: '',
-    street: '',
-    city: '',
-    state: '',
-    zipcode: '',
-    country: '',
-    phone: ''
-  })
-
-  const onchangeHandler = (event) => {
-
-    const name = event.target.name;
-    const value = event.target.value;
-
-    setFormData(data => ({ ...data, [name]: value }))
-  }
+  const [busy, setBusy] = useState(false)
+  const [address, setAddress] = useState(() => ({ ...EMPTY, ...JSON.parse(sessionStorage.getItem('address') || '{}') }))
 
   const onSubmitHandler = async (event) => {
     event.preventDefault()
-
     if (!token) {
-      toast.info('Please log in to place your order')
-      navigate('/login')
+      // keep what was typed for when they come back from the sign-in page
+      sessionStorage.setItem('address', JSON.stringify(address))
+      toast.info('Sign in to place your order. Your cart is saved.')
+      navigate('/login', { state: { from: '/place-order' } })
       return
     }
 
+    setBusy(true)
     try {
-
-      let orderItems=[]
-
-      for(const items in cartItems){
-        for(const item in cartItems[items]){
-          if(cartItems[items][item]>0){
-              const itemInfo = structuredClone(products.find(product => product._id === items))
-              if(itemInfo){
-                itemInfo.size = item
-                itemInfo.quantity=cartItems[items][item]
-                orderItems.push(itemInfo)
-              }
-          }
-        }
+      // the server looks up names and prices itself
+      const items = lines.map(({ product, size, quantity }) => ({ _id: product._id, size, quantity }))
+      const { data } = await axios.post(`${backendUrl}/api/order/${method === 'cod' ? 'place' : 'stripe'}`, { address, items, amount: total }, { headers: { token } })
+      if (!data.success) throw new Error(data.message)
+      if (method === 'stripe') {
+        window.location.replace(data.session_url)
+        return
       }
-       
-       if (orderItems.length === 0) {
-         toast.error('Your cart is empty')
-         navigate('/cart')
-         return
-       }
-
-       let orderData={
-        address:formData,
-        items:orderItems,
-        amount : getCartAmount()+delivery_fee
-       }
-
-       switch(method){
-        // api calls for cod
-
-        case 'cod':
-           const response = await axios.post(backendUrl + '/api/order/place' , orderData,{headers:{token}} )
-           
-           if(response.data.success){
-            setCartItems({})
-            navigate('/orders')
-           }
-           else{
-            toast.error(response.data.message)
-           }
-          break;
-
-          case 'stripe':
-          const responseStripe = await axios.post(backendUrl + '/api/order/stripe' , orderData , {headers : {token}})  
-          if(responseStripe.data.success){
-            const {session_url} = responseStripe.data
-            window.location.replace(session_url)
-          }
-          else{
-            toast.error(responseStripe.data.message)
-          }
-          break;
-
-        default:
-          break;
-       }
-
+      sessionStorage.removeItem('address')
+      setCartItems({})
+      toast.success('Your order is placed')
+      navigate('/orders')
     } catch (error) {
-
-      console.log(error)
       toast.error(error.message)
     }
+    setBusy(false)
+  }
 
+  if (status === 'ready' && lines.length === 0) {
+    return (
+      <div className='wrap flex min-h-[60svh] flex-col items-center justify-center py-24 text-center'>
+        <h1 className='h-page mb-8'>Your cart is empty</h1>
+        <Link to='/collection' className='btn btn-dark'>Shop the collection</Link>
+      </div>
+    )
   }
 
   return (
-    <form onSubmit={onSubmitHandler} className='flex flex-col sm:flex-row justify-between gap-4 pt-5 sm:pt-14 min-h-[80vh] border-t'>
-      {/* left side  */}
-      <div className=' flex flex-col gap-4 w-full sm:max-w-[480px]'>
-        <div className='text-xl sm:text-2xl my-3'>
-          <Title text1={'DEIVERY'} text2={'INFORMATION'} />
-        </div>
-        <div className='flex gap-3'>
-          <input required onChange={onchangeHandler} name='firstName' value={formData.firstName} className='border border-gray-300 rounded py-1.5 px-3.5 w-full' placeholder='First name' type="text" />
-          <input required onChange={onchangeHandler} name='lastName' value={formData.lastName} className='border border-gray-300 rounded py-1.5 px-3.5 w-full' placeholder='Last name' type="text" />
-        </div>
-        <input required onChange={onchangeHandler} name='email' value={formData.email} className='border border-gray-300 rounded py-1.5 px-3.5 w-full' placeholder='Email address' type="email" />
-        <input required onChange={onchangeHandler} name='street' value={formData.street} className='border border-gray-300 rounded py-1.5 px-3.5 w-full' placeholder='Street' type="text" />
-        <div className='flex gap-3'>
-          <input required onChange={onchangeHandler} name='city' value={formData.city} className='border border-gray-300 rounded py-1.5 px-3.5 w-full' placeholder='City' type="text" />
-          <input required onChange={onchangeHandler} name='state' value={formData.state} className='border border-gray-300 rounded py-1.5 px-3.5 w-full' placeholder='State' type="text" />
-        </div>
-        <div className='flex gap-3'>
-          <input required onChange={onchangeHandler} name='zipcode' value={formData.zipcode} className='border border-gray-300 rounded py-1.5 px-3.5 w-full' placeholder='ZipCode' type="number" />
-          <input required onChange={onchangeHandler} name='country' value={formData.country} className='border border-gray-300 rounded py-1.5 px-3.5 w-full' placeholder='Country' type="text" />
-        </div>
-        <input required onChange={onchangeHandler} name='phone' value={formData.phone} className='border border-gray-300 rounded py-1.5 px-3.5 w-full' placeholder='Phone' type="number" />
-      </div>
-      {/* Right side  */}
-      <div className='mt-8'>
-        <div className='mt-8 min-w-80'>
-          <CartTotal />
+    <form onSubmit={onSubmitHandler} className='wrap grid gap-12 pb-24 pt-10 lg:grid-cols-[1fr_27rem] lg:gap-20 lg:pt-16'>
+      <div>
+        <h1 className='h-page mb-10'>Checkout</h1>
+        <h2 className='mb-5 text-2xl'>Delivery address</h2>
+        <div className='grid grid-cols-2 gap-x-4 gap-y-5'>
+          {fields.map(({ name, label, type = 'text', autoComplete, half }) => (
+            <label key={name} className={`field ${half ? 'max-sm:col-span-2' : 'col-span-2'}`}>
+              <span>{label}</span>
+              <input name={name} type={type} autoComplete={autoComplete} required value={address[name]} onChange={(e) => setAddress({ ...address, [name]: e.target.value })} />
+            </label>
+          ))}
         </div>
 
-        <div className='mt-12'>
-          <Title text1={'PAYMENT'} text2={'METHOD'} />
-          {/* payment method selection */}
-          <div className='flex gap-3 flex-col lg:flex-row'>
-            <div onClick={() => setMethod('stripe')} className='flex items-centergap-3 border p-2 px-3 cursor-pointer'>
-              <p className={`w-4 h-4 rounded-full ${method === 'stripe' ? 'bg-green-400' : ''}`}></p>
-              <img className='h-5 mx-4' src={assets.stripe_logo} alt="" />
-            </div>
-            {/* <div onClick={() => setMethod('razorpay')} className='flex items-center gap-3 border p-2 px-3 cursor-pointer'>
-              <p className={`w-4 h-4 rounded-full ${method === 'razorpay' ? 'bg-green-400' : ''}`}></p>
-              <img className='h-5 mx-4' src={assets.razorpay_logo} alt="" />
-            </div> */}
-            <div onClick={() => setMethod('cod')} className='flex items-centergap-3 border p-2 px-3 cursor-pointer'>
-              <p className={`w-4 h-4 rounded-full ${method === 'cod' ? 'bg-green-400' : ''}`}></p>
-              <p className='text-gray-500 text-sm font-medium mx-4'>CASH ON DELIVERY</p>
-            </div>
+        <fieldset className='mt-12'>
+          <legend className='font-display mb-5 text-2xl'>Payment</legend>
+          <div className='grid gap-3 sm:grid-cols-2'>
+            {[['cod', 'Cash on delivery'], ['stripe', 'Card']].map(([value, label]) => (
+              <label key={value} className={`flex min-h-16 cursor-pointer items-center gap-3 border px-5 transition-colors has-focus-visible:outline-2 has-focus-visible:outline-offset-2 ${method === value ? 'border-ink bg-mist' : 'border-line hover:border-ink'}`}>
+                <input type='radio' name='method' value={value} checked={method === value} onChange={() => setMethod(value)} className='h-4 w-4 accent-ink' />
+                <span className='font-semibold'>{label}</span>
+                {value === 'stripe' && <img src={assets.stripe_logo} alt='Stripe' className='ml-auto h-5' />}
+              </label>
+            ))}
           </div>
-          <div className='w-full text-end mt-8'>
-            <button type='submit' className='bg-black text-white px-16 py-3 text-sm cursor-pointer'>PLACE ORDER</button>
-
-          </div>
-        </div>
-
+        </fieldset>
       </div>
+
+      <aside className='bg-mist p-7 lg:sticky lg:top-28 lg:self-start'>
+        <h2 className='mb-6 text-2xl'>Your order</h2>
+        <ul className='mb-6 flex max-h-80 flex-col gap-4 overflow-y-auto'>
+          {lines.map(({ product, size, quantity }) => (
+            <li key={product._id + size} className='flex gap-4'>
+              <img src={product.image[0]} alt='' className='aspect-[4/5] w-14 shrink-0 self-start object-cover' />
+              <div className='flex-1 leading-snug'><p>{product.name}</p><p className='text-muted'>Size {size}, quantity {quantity}</p></div>
+              <span className='font-semibold'>{money(product.price * quantity)}</span>
+            </li>
+          ))}
+        </ul>
+        <CartTotal />
+        <button type='submit' disabled={busy || lines.length === 0} className='btn btn-dark mt-7 w-full'>{busy ? 'One moment…' : method === 'cod' ? 'Place order' : 'Continue to payment'}</button>
+      </aside>
     </form>
   )
 }

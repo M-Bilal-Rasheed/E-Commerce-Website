@@ -45,8 +45,9 @@ const updateCart = async (req, res) => {
 
         const { userId, itemId, size, quantity } = req.body
         const userData = await userModel.findById(userId)
-        let cartData = await userData.cartData;
+        let cartData = userData.cartData || {};
 
+        cartData[itemId] = cartData[itemId] || {}
         cartData[itemId][size] = quantity
 
         await userModel.findByIdAndUpdate(userId, { cartData })

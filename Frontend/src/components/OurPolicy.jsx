@@ -1,27 +1,23 @@
-import React from 'react'
-import { assets } from '../assets/assets'
+import Icon from './Icon'
 
-const OurPolicy = () => {
-  return (
-    <div className='flex flex-col sm:flex-row justify-around gap-12 sm:gap-2 text-center py-20 text-xs sm:text-sm md:text-base text-gray-700'>
-      
-      <div>
-        <img src={assets.exchange_icon} className='w-12 m-auto mb-5' alt="" />
-         <p className='font-semibold'>Easy Exchane Policy</p>
-         <p className='text-gray-400'>We offer hassle free exchange policy</p>
+const policies = [
+  { icon: 'exchange', title: 'Easy exchanges', text: 'Wrong size or colour? Swap it without any hassle.' },
+  { icon: 'parcel', title: '7-day returns', text: 'Send it back free of charge within 7 days of delivery.' },
+  { icon: 'chat', title: 'Support day and night', text: 'Our team answers your questions 24 hours a day, 7 days a week.' },
+]
+
+const OurPolicy = () => (
+  <section aria-label='Shopping with us' className='wrap grid gap-10 border-t border-line py-16 md:grid-cols-3 md:gap-14'>
+    {policies.map(({ icon, title, text }) => (
+      <div key={title} className='flex gap-5'>
+        <Icon name={icon} size={30} className='mt-0.5 shrink-0 text-berry' />
+        <div>
+          <p className='text-lg font-semibold'>{title}</p>
+          <p className='mt-1 max-w-[36ch] text-muted'>{text}</p>
+        </div>
       </div>
-      <div>
-        <img src={assets.quality_icon} className='w-12 m-auto mb-5' alt="" />
-         <p className='font-semibold'>7 Days Return Policy</p>
-         <p className='text-gray-400'>We Provide 7 Days Free Return policy</p>
-      </div>
-      <div>
-        <img src={assets.support_img} className='w-12 m-auto mb-5' alt="" />
-         <p className='font-semibold'>Best Customer Support</p>
-         <p className='text-gray-400'>We Provide 24/7 customer Support</p>
-      </div>
-    </div>
-  )
-}
+    ))}
+  </section>
+)
 
 export default OurPolicy
