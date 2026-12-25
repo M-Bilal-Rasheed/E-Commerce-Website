@@ -3,6 +3,7 @@ import userModel from "../models/userModel.js";
 import productModel from "../models/productModel.js";
 import { buildOrder, DELIVERY_CHARGE } from "../utils/orderItems.js";
 import { paymentOutcome } from "../utils/verifyPayment.js";
+import { createStripeWebhook } from './webhookController.js'
 import Stripe from 'stripe'
 
 //global variables
@@ -20,6 +21,17 @@ const priceOrder = async (requestedItems) => {
 
 // GATEWAY INItialized
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY)
+
+// Marks an order paid once, whoever reports it first (the webhook or /verify).
+// Stripe can send the same message twice: the cart is emptied only the first
+// time, so a repeat never wipes what the shopper has added since.
+const markPaid = async (stripeSessionId) => {
+    const order = await orderModel.findOneAndUpdate({ stripeSessionId, payment: false }, { payment: true })
+    if (order) await userModel.findByIdAndUpdate(order.userId, { cartData: {} })
+}
+
+// Stripe tells the server about payments here
+const stripeWebhook = createStripeWebhook({ stripe, secret: () => process.env.STRIPE_WEBHOOK_SECRET, markPaid })
 
 // placing orders usng cod methods
 
@@ -134,8 +146,7 @@ const verifyStripe = async (req, res) => {
             return res.json({ success: false, message: 'Order not found' })
         }
         if (outcome === 'paid') {
-            await orderModel.findByIdAndUpdate(orderId, { payment: true })
-            await userModel.findByIdAndUpdate(userId, { cartData: {} })
+            if (!order.payment) await markPaid(order.stripeSessionId)
             return res.json({ success: true })
         }
         // close the payment page first, so a cancelled order can't be paid later
@@ -205,4 +216,4 @@ const updateStatus = async (req, res) => {
 
 }
 
-export {verifyStripe , placeOrder, placeOrderStripe, placeOrderRazorpay, allOrders, updateStatus, userOrders }
+export {verifyStripe , stripeWebhook , placeOrder, placeOrderStripe, placeOrderRazorpay, allOrders, updateStatus, userOrders }

@@ -66,6 +66,7 @@ JWT_SECRET=a_long_random_string
 ADMIN_EMAIL=your_admin_email
 ADMIN_PASSWORD=your_admin_password
 STRIPE_SECRET_KEY=your_stripe_secret_key
+STRIPE_WEBHOOK_SECRET=your_stripe_webhook_signing_secret
 ```
 
 `Frontend/.env` and `admin/.env`
@@ -83,6 +84,13 @@ npm run server --prefix Backend    # API on http://localhost:4000
 npm run dev --prefix Frontend      # storefront on http://localhost:5174
 npm run dev --prefix admin         # admin: the address is printed in the terminal
 ```
+
+### Stripe webhook
+
+Stripe reports payments to `POST /api/order/webhook`, so an order is marked paid even if the shopper closes the tab.
+
+- **Live:** in the Stripe dashboard add an endpoint for `https://<your-api>/api/order/webhook` with the events `checkout.session.completed` and `checkout.session.async_payment_succeeded`, and put its signing secret in `STRIPE_WEBHOOK_SECRET`.
+- **Local:** run `stripe listen --forward-to localhost:4000/api/order/webhook` and use the secret it prints.
 
 ### Tests
 

@@ -7,6 +7,7 @@ import userRouter from './routes/userRoute.js'
 import productRouter from './routes/productRoute.js'
 import cartRouter from './routes/cartRoute.js'
 import orderRouter from './routes/orderRoute.js'
+import { stripeWebhook } from './controllers/orderController.js'
 
 // App config
 
@@ -14,6 +15,9 @@ const app = express()
 const port = process.env.PORT || 4000
 connectDB()
 connectCloudinary()
+
+// Stripe webhook: must stay above express.json(), it needs the raw body
+app.post('/api/order/webhook', express.raw({ type: 'application/json' }), stripeWebhook)
 
 //middlewares
 app.use(express.json())
